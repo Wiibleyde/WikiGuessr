@@ -48,8 +48,8 @@ export const postGuess = (word: string): Promise<GuessResult> =>
 export const fetchGameState = (): Promise<GameStateResponse> =>
     apiFetch<GameStateResponse>("/game/state");
 
-export const putGameState = (state: GameCache): Promise<{ success: true }> =>
-    apiFetch<{ success: true }>("/game/state", { method: "PUT", body: state });
+export const saveGameState = (state: GameCache): Promise<{ success: true }> =>
+    apiFetch<{ success: true }>("/game/state", { method: "POST", body: state });
 
 export const postComplete = (body: {
     guessCount: number;
