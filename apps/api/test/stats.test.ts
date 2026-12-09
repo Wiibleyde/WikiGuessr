@@ -48,6 +48,7 @@ test("longestStreak finds the longest run of consecutive days", () => {
 describe.skipIf(!connected)("historic, leaderboard and profile", () => {
     let streaker: TestUser;
     let casual: TestUser;
+    let todayWinner: TestUser;
     const pageIds: number[] = [];
 
     beforeAll(async () => {
@@ -60,6 +61,7 @@ describe.skipIf(!connected)("historic, leaderboard and profile", () => {
         pageIds.push(await createDailyPage({ dayKey: TODAY }));
         streaker = await createUser("streaker");
         casual = await createUser("casual");
+        todayWinner = await createUser("today");
         const prisma = getPrisma();
         await prisma.gameResult.createMany({
             data: [
@@ -74,6 +76,13 @@ describe.skipIf(!connected)("historic, leaderboard and profile", () => {
                     userId: casual.id,
                     dailyWikiPageId: pageIds[2] as number,
                     guessCount: 7,
+                    hintsUsed: 0,
+                    won: true,
+                },
+                {
+                    userId: todayWinner.id,
+                    dailyWikiPageId: pageIds[3] as number,
+                    guessCount: 3,
                     hintsUsed: 0,
                     won: true,
                 },
@@ -163,7 +172,9 @@ describe.skipIf(!connected)("historic, leaderboard and profile", () => {
             "most-wins",
         ]);
 
-        expect(byId.get("daily")).toEqual([]);
+        expect(byId.get("daily")?.map((e) => e.userId)).toEqual([
+            todayWinner.id,
+        ]);
         expect(entryOf(byId.get("win-streak") ?? [], streaker)).toMatchObject({
             value: 3,
             detail: "du 17/04 au 19/04",
@@ -175,6 +186,10 @@ describe.skipIf(!connected)("historic, leaderboard and profile", () => {
             detail: "Page passée 1 (18/04/2099)",
         });
         expect(entryOf(byId.get("best-guess") ?? [], casual)?.value).toBe(7);
+        // Today's page is still being played: its title must not leak.
+        expect(
+            entryOf(byId.get("best-guess") ?? [], todayWinner),
+        ).toMatchObject({ value: 3, detail: "Article du jour" });
     });
 
     test("GET /leaderboard/category paginates with global ranks", async () => {

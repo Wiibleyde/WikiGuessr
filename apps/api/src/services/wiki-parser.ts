@@ -86,9 +86,19 @@ export function limitParagraphs(
     return result.join("\n\n");
 }
 
+// Wikimedia appends tracking queries (`?utm_source=…`) to image URLs: test the path's file name.
+function fileNameOf(url: string): string {
+    try {
+        const last = new URL(url).pathname.split("/").pop() ?? "";
+        return decodeURIComponent(last).toLowerCase();
+    } catch {
+        return "";
+    }
+}
+
 export function filterGenericImages(imageUrls: string[]): string[] {
     return imageUrls.filter((url) => {
-        const fileName = url.split("/").pop()?.toLowerCase() ?? "";
+        const fileName = fileNameOf(url);
         return (
             RASTER_IMAGE.test(fileName) &&
             !GENERIC_IMAGE_PATTERNS.some((pattern) => pattern.test(fileName))
