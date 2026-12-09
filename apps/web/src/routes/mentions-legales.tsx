@@ -95,7 +95,7 @@ function LegalPage(): ReactNode {
                     Le site est hébergé sur un serveur personnel géré par Nathan
                     Bonnell. Le nom de domaine{" "}
                     <span className="font-semibold text-text">
-                        wikiguessr.bonnell.fr
+                        wikiguessr.wiibleyde.dev
                     </span>{" "}
                     est enregistré chez OVH.
                 </p>

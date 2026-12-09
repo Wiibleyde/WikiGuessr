@@ -8,7 +8,8 @@ import {
 const WIKI_API = "https://fr.wikipedia.org/w/api.php";
 
 // Wikimedia answers 403 to clients without a descriptive User-Agent.
-export const WIKI_USER_AGENT = "WikiGuessr/2.0 (https://wikiguessr.bonnell.fr)";
+export const WIKI_USER_AGENT =
+    "WikiGuessr/2.0 (https://wikiguessr.wiibleyde.dev)";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 

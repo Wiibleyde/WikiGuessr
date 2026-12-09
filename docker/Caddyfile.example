@@ -1,4 +1,4 @@
-wikiguessr.example.com {
+wikiguessr.wiibleyde.dev {
 	encode zstd gzip
 
 	header {

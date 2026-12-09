@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = "https://wikiguessr.bonnell.fr";
+const DEFAULT_SITE_URL = "https://wikiguessr.wiibleyde.dev";
 
 /** Public origin for absolute URLs (sitemap, robots), without a trailing slash. */
 export function siteUrl(): string {
