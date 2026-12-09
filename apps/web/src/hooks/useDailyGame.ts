@@ -20,7 +20,7 @@ import {
     postGuess,
     postHint,
     postReveal,
-    putGameState,
+    saveGameState,
 } from "@/lib/api/endpoints";
 import {
     clearOldCaches,
@@ -37,6 +37,8 @@ import {
     yesterdayQueryOptions,
 } from "@/lib/queries";
 import { useSessionUser } from "@/lib/session";
+
+const STATE_PUSH_DELAY_MS = 1500;
 
 /** Hint image URLs stored by v1 clients were unsigned and no longer load. */
 function needsFreshUrl(url: string): boolean {
@@ -154,7 +156,7 @@ export function useDailyGame(): DailyGame {
                 ) {
                     setCache(() => remote);
                 } else if (local.guesses.length > 0) {
-                    await putGameState(local);
+                    await saveGameState(local);
                 }
             } catch {
                 // Offline or API down: keep playing locally, the next guess pushes again.
@@ -166,15 +168,21 @@ export function useDailyGame(): DailyGame {
         };
     }, [ready, user, date, syncedDate, setCache]);
 
+    // Debounced: a multi-word submission changes the cache once per word, and the edge WAF
+    // bans a client that hammers one endpoint. localStorage holds anything a closed tab drops,
+    // and the next visit's sync pushes it.
     const pushSignature = `${cache.guesses.length}:${cache.revealedImages?.length ?? 0}:${cache.saved === true}:${Object.keys(cache.revealed).length}`;
     useEffect(() => {
         if (!user || syncedDate === null || syncedDate !== date) return;
         if (cacheRef.current.guesses.length === 0) return;
         if (lastPushed.current === pushSignature) return;
-        lastPushed.current = pushSignature;
-        putGameState(cacheRef.current).catch(() => {
-            lastPushed.current = null;
-        });
+        const timer = setTimeout(() => {
+            lastPushed.current = pushSignature;
+            saveGameState(cacheRef.current).catch(() => {
+                lastPushed.current = null;
+            });
+        }, STATE_PUSH_DELAY_MS);
+        return () => clearTimeout(timer);
     }, [user, syncedDate, date, pushSignature]);
 
     // ─── Hint image URLs from v1 clients ──────────────────────────────────────

@@ -181,7 +181,7 @@ describe.skipIf(!connected)("daily game", () => {
     test("signed-in routes answer 401 without a session", async () => {
         for (const [method, path, body] of [
             ["GET", "/api/game/state", undefined],
-            ["PUT", "/api/game/state", cacheWith(1)],
+            ["POST", "/api/game/state", cacheWith(1)],
             [
                 "POST",
                 "/api/game/complete",
@@ -195,7 +195,7 @@ describe.skipIf(!connected)("daily game", () => {
         }
     });
 
-    test("GET/PUT /game/state round-trips the player's cache", async () => {
+    test("GET/POST /game/state round-trips the player's cache", async () => {
         const empty = await send<GameStateResponse>(
             "GET",
             "/api/game/state",
@@ -221,7 +221,7 @@ describe.skipIf(!connected)("daily game", () => {
             revealedImages: [],
         };
         const saved = await send(
-            "PUT",
+            "POST",
             "/api/game/state",
             cache,
             alice.headers,
@@ -244,9 +244,9 @@ describe.skipIf(!connected)("daily game", () => {
         expect(others.body.state).toBeNull();
     });
 
-    test("PUT /game/state refuses a malformed cache", async () => {
+    test("POST /game/state refuses a malformed cache", async () => {
         const { status } = await send(
-            "PUT",
+            "POST",
             "/api/game/state",
             { guesses: "nope", revealed: {}, hints: {} },
             alice.headers,
@@ -380,7 +380,7 @@ describe.skipIf(!connected)("daily game", () => {
             ).toBe(403);
 
             await send(
-                "PUT",
+                "POST",
                 "/api/game/state",
                 cacheWith(MIN_GUESSES_FOR_HINT - 1),
                 carol.headers,
@@ -391,7 +391,7 @@ describe.skipIf(!connected)("daily game", () => {
             ).toBe(403);
 
             await send(
-                "PUT",
+                "POST",
                 "/api/game/state",
                 cacheWith(MIN_GUESSES_FOR_HINT),
                 carol.headers,

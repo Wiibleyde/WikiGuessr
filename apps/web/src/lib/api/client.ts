@@ -80,7 +80,8 @@ async function errorMessage(response: Response): Promise<string> {
 }
 
 export interface ApiRequestInit {
-    method?: "GET" | "POST" | "PUT" | "DELETE";
+    /** The edge WAF (OWASP CRS) bans any other method. */
+    method?: "GET" | "POST";
     body?: unknown;
     signal?: AbortSignal;
 }

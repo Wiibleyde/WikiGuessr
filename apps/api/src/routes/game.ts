@@ -92,7 +92,8 @@ export const gameRoutes = new Elysia({
         }),
         { auth: true },
     )
-    .put(
+    // POST, not PUT: the edge WAF (OWASP CRS 911100) only allows GET, HEAD, POST and OPTIONS.
+    .post(
         "/state",
         async ({ user, body }) => {
             await saveGameState(user.id, body);
