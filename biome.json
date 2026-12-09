@@ -1,5 +1,5 @@
 {
-    "$schema": "https://biomejs.dev/schemas/2.4.14/schema.json",
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
     "vcs": {
         "enabled": true,
         "clientKind": "git",
@@ -7,7 +7,17 @@
     },
     "files": {
         "ignoreUnknown": true,
-        "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
+        "includes": [
+            "**",
+            "!**/node_modules",
+            "!**/dist",
+            "!**/.output",
+            "!**/.tanstack",
+            "!**/.nitro",
+            "!**/src/generated",
+            "!**/routeTree.gen.ts",
+            "!legacy"
+        ]
     },
     "formatter": {
         "enabled": true,
@@ -24,13 +34,12 @@
     "linter": {
         "enabled": true,
         "rules": {
-            "recommended": true,
+            "preset": "recommended",
             "suspicious": {
                 "noUnknownAtRules": "off"
             }
         },
         "domains": {
-            "next": "recommended",
             "react": "recommended"
         }
     },
@@ -39,6 +48,16 @@
             "source": {
                 "organizeImports": "on"
             }
+        }
+    },
+    "markdown": {
+        "formatter": {
+            "enabled": false
+        }
+    },
+    "yaml": {
+        "formatter": {
+            "indentWidth": 2
         }
     }
 }

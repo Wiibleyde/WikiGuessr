@@ -1,246 +1,88 @@
 # AGENTS.md — WikiGuessr
 
-## Project Overview
+## Project overview
 
-WikiGuessr is a daily word-guessing game built with Next.js 16 App Router, React 19, TypeScript 5, Tailwind CSS 4, Prisma 7, BetterAuth, and Bun. Players reveal a masked Wikipedia article by guessing words. The application also supports image hints, authenticated progress persistence, leaderboards, profile stats, and article history.
+WikiGuessr is a daily French word-guessing game (Pédantix-like): players reveal a masked French Wikipedia article by guessing words. Guesses reveal exact matches, inflections and corrected typos; misses get a semantic temperature and paint semantically close hidden words. Features: image hints, signed-in progress sync, leaderboards, profile stats, article history, real-time co-op.
 
-## Tech Stack
+## Tech stack
 
 | Layer | Technology |
-| --- | --- |
-| Framework | Next.js 16 (App Router) |
-| UI | React 19 |
-| Language | TypeScript 5 (strict mode) |
-| Styling | Tailwind CSS 4 |
-| Client state | Jotai |
-| Authentication | BetterAuth with Discord OAuth |
-| Database | PostgreSQL via Prisma 7 and `@prisma/adapter-pg` |
-| Data fetching | SWR |
-| Linter / Formatter | Biome 2.2 |
-| Testing | Bun test |
-| Package manager | Bun |
+|---|---|
+| Runtime / package manager | Bun 1.4 (workspaces) |
+| Web | TanStack Start (SSR, Vite 8 + Nitro `bun` preset), React 19, TanStack Query, Tailwind CSS 4 |
+| API | Elysia 1.4 on Bun, native WebSocket pub/sub for co-op |
+| Auth | Better Auth (Prisma adapter, Discord), mounted in the API at `/api/auth/*` |
+| Database | PostgreSQL 18 via Prisma 7 + `@prisma/adapter-pg` |
+| Semantics | fastText French vectors (int8, 200k words) loaded in the API process |
+| Lint / format | Biome 2 (double quotes, semicolons, 4 spaces) |
+| Tests | `bun test` |
 
-## Repository Structure
+## Repository structure
 
 ```text
-src/
-├── app/                          # App Router pages, metadata files, API routes
-│   ├── layout.tsx                # Root layout (Navbar, Footer, Providers)
-│   ├── page.tsx                  # Home page
-│   ├── error.tsx                 # Global app error UI
-│   ├── loading.tsx               # Global loading UI
-│   ├── not-found.tsx             # 404 page
-│   ├── robots.ts                 # robots.txt generation
-│   ├── sitemap.ts                # sitemap generation
-│   ├── api/
-│   │   ├── auth/
-│   │   │   └── callback/[provider]/route.ts  # Supabase OAuth code exchange
-│   │   ├── game/
-│   │   │   ├── route.ts                    # GET masked article
-│   │   │   ├── guess/route.ts              # POST guess validation
-│   │   │   ├── complete/route.ts           # POST save result
-│   │   │   ├── state/route.ts              # GET/PUT authenticated game state
-│   │   │   ├── reveal/route.ts             # POST reveal all after verified win
-│   │   │   ├── yesterday/route.ts          # GET yesterday title
-│   │   │   ├── hint/route.ts               # POST unlock image hint
-│   │   │   └── hint/image/route.ts         # GET obfuscated hint image
-│   │   ├── historic/route.ts               # GET historic articles
-│   │   ├── leaderboard/route.ts            # GET leaderboard data
-│   │   └── profile/stats/route.ts          # GET authenticated profile stats
-│   ├── historic/page.tsx          # Historic page
-│   ├── leaderboard/page.tsx       # Leaderboard page
-│   └── profile/page.tsx           # Profile page
-├── atom/
-│   └── game.ts                    # Jotai atoms for client game state
-├── components/
-│   ├── Game.tsx                   # Main game composition
-│   ├── GameHeader.tsx             # Guess form and progress UI
-│   ├── ArticleView.tsx            # Render masked article sections
-│   ├── GuessList.tsx              # Guess history panel
-│   ├── ImageHint.tsx              # Image hint UI
-│   ├── Navbar.tsx                 # Top-level navigation
-│   ├── Footer.tsx                 # App footer
-│   ├── YesterdayWord.tsx          # Yesterday title card
-│   ├── article/                   # Article-specific presentation
-│   ├── historic/                  # Historic page components
-│   ├── leaderboard/               # Leaderboard page components
-│   ├── navbar/                    # Desktop/mobile/auth navbar pieces
-│   ├── profile/                   # Profile page components
-│   └── ui/                        # Shared UI primitives and messages
-├── constants/                     # Game and rate-limit constants
-├── contexts/                      # React contexts
-├── controllers/                   # HTTP request validation and response shaping
-├── hooks/                         # Client hooks for article, guesses, auth, db sync
-├── lib/
-│   ├── auth/                      # Rate limiting (auth handled by Supabase)
-│   ├── supabase/                  # Supabase SSR client (browser + server)
-│   ├── game/                      # Core game logic, normalization, daily wiki, wiki fetch
-│   ├── repositories/              # Prisma-backed repositories
-│   ├── prisma.ts                  # Prisma singleton
-│   ├── db-check.ts                # Startup DB connectivity check
-│   ├── leaderboard.ts             # Leaderboard computation
-│   ├── historic.ts                # Historic article helpers
-│   └── queries.ts                 # Shared query helpers
-├── providers/                     # Global providers
-├── services/                      # Domain-level application services
-├── test/                          # Bun test suites
-├── types/                         # Shared domain types
-├── utils/                         # Response helpers, handlers, styling, image processing
-├── env.ts                         # Runtime env validation with Zod
-├── instrumentation.ts             # Startup DB check and daily article bootstrap
-└── proxy.ts                       # Request ID header injection
-prisma/
-├── schema.prisma                  # Prisma schema
-└── migrations/                    # Migration history
-generated/prisma/                  # Generated Prisma client (do not edit)
+apps/
+├── api/                      # @wikiguessr/api — Elysia
+│   ├── src/
+│   │   ├── index.ts          # boot: env, initEngine, scheduler, listen, graceful shutdown
+│   │   ├── app.ts            # Elysia app, /api prefix, exports `App`
+│   │   ├── env.ts            # zod-validated env
+│   │   ├── auth/             # Better Auth instance + `auth`/`optionalAuth` macros
+│   │   ├── http/             # error envelope, origin guard, logger, token-bucket rate limit
+│   │   ├── routes/           # thin HTTP layer: validation + service calls
+│   │   ├── services/         # use cases with Prisma access (game, coop, leaderboard, historic, profile, wiki fetch, hint images, scheduler)
+│   │   ├── realtime/         # co-op WebSocket route + publish hub
+│   │   └── game/             # guess engine: article tokenizing, stemmer, typo distance, embeddings, stopwords
+│   ├── scripts/              # build-embeddings.ts (vectors file), tune-engine.ts (dev tool)
+│   ├── test/                 # bun tests (in-process `app.handle`, dev DB)
+│   └── Dockerfile            # targets: runtime, migrate
+└── web/                      # @wikiguessr/web — TanStack Start
+    ├── src/
+    │   ├── routes/           # file routes (/, /coop, /coop/$code, /historic, /leaderboard, /profile, /mentions-legales, robots.txt, sitemap.xml)
+    │   ├── components/       # game, coop, historic, leaderboard, profile, layout, ui
+    │   ├── hooks/            # useDailyGame, useCoopLobby, useCoopSocket
+    │   ├── lib/              # api client (isomorphic fetch), queries, auth client, game cache, theme, seo
+    │   └── styles/app.css    # Tailwind theme tokens, light/dark
+    └── Dockerfile
+packages/
+├── db/                       # @wikiguessr/db — prisma/schema.prisma, migrations, src/client.ts (getPrisma)
+└── shared/                   # @wikiguessr/shared — DTOs and pure helpers shared by web and API
+docker/                       # compose.dev.yml (Postgres :5434), prod compose + Caddyfile examples
+scripts/dev-up.ts             # local setup
 ```
 
-## Coding Conventions
+## Conventions
 
-### General
+- TypeScript strict, no `any`. Import shared code as `@wikiguessr/shared/<file>`, API internals as `#api/<path>`, web internals as `@/<path>`.
+- The HTTP contract lives in `packages/shared` (DTO types). Change both sides together.
+- API errors are `{ error: string }` with a meaningful status; user-facing text is French.
+- API layering: `routes/` validate and shape responses, `services/` hold use cases and Prisma access, `game/` is pure engine logic (no DB). Services only use the engine through `game/engine.ts` (`initEngine`, `buildGameIndex`, `evaluateGuess`, `verifyWin`, `allPositions`).
+- Web: data through `lib/api` + TanStack Query; SSR forwards the visitor's cookies to `API_INTERNAL_URL`. Game state is a `GameCache` (localStorage per day, synced with `/api/game/state` when signed in).
+- Styling: Tailwind only, theme tokens from `styles/app.css` (`bg-page`, `bg-surface`, `text-text`, `text-muted`, success/warning/danger…), `cn()` for conditional classes.
+- Never edit `packages/db/src/generated`. Use `getPrisma()`; never instantiate Prisma ad hoc.
+- Co-op realtime is in-process (Bun `server.publish`): the API runs as a single instance.
 
-- Language: TypeScript with `strict` mode.
-- Indent: 4 spaces.
-- Imports: use the `@/*` alias for imports from `src/`.
-- Naming:
-  - Components: `PascalCase`
-  - Hooks, utilities, services, controllers: `camelCase`
-  - Types and interfaces: `PascalCase`
-  - Constants: `UPPER_SNAKE_CASE` for true constants
-- Exports:
-  - Prefer default exports for React components
-  - Prefer named exports for hooks, services, utilities, and types
+## Guess engine (`apps/api/src/game/engine.ts`)
 
-### TypeScript
+Order: exact (case/accent/ligature folded) → inflection (French Snowball stem limited to plural/feminine/conjugation endings, confirmed by vector cosine) → typo (Damerau-Levenshtein, only for non-dictionary or rare words) → otherwise miss with `temperature` and `nearby` groups (cosine ≥ 0.45, max 12, stopwords excluded) or `known: false` when the word is in neither the article nor the vocabulary. Thresholds are documented in the file; check changes with `bun apps/api/scripts/tune-engine.ts`. Without the vectors file the engine degrades to exact/inflection matching and accepts every word.
 
-- Do not use `any`.
-- Type exported function parameters and return values explicitly.
-- Use `type` imports where appropriate.
-- Use `interface` for object shapes and `type` for unions or aliases.
-- Never edit files in `generated/`, but importing generated Prisma types for type-only usage is acceptable when the codebase already does so.
-
-### React and Next.js
-
-- App Router pages and layouts stay thin and server-first unless a page genuinely needs client behavior.
-- Keep business logic in hooks, services, and `lib/` modules, not inside pages.
-- Route handlers are thin wrappers over controllers and usually compose `withErrorHandler`, `withAuth`, or `withRateLimit`.
-- Global shell concerns live in `src/app/layout.tsx`, `src/providers/`, and `src/components/Navbar.tsx`.
-- Client game state is centralized in `src/atom/game.ts` and orchestrated by `useWikiGuessr`, `useArticle`, `useGame`, `useGuess`, and `useDb`.
-
-### Styling
-
-- Tailwind CSS only.
-- Prefer the shared `cn()` helper from `src/utils/cn.ts` for conditional classes.
-- Stay within the established palette built around `stone`, `gray`, `emerald`, `amber`, `red`, and `blue` tokens unless the task clearly requires expanding it.
-
-### Architecture Boundaries
-
-- `controllers/`: validate request payloads and translate service results into HTTP responses.
-- `services/`: domain use cases and orchestration.
-- `lib/repositories/`: database access.
-- `lib/game/`: pure game logic, wiki fetching, daily article rotation.
-- `utils/handler.ts`: shared wrappers for auth, error handling, and rate limiting.
-
-## Authentication
-
-- Authentication is handled through BetterAuth with the Prisma adapter.
-- The BetterAuth server config lives in `src/lib/auth/auth.ts`.
-- The BetterAuth client lives in `src/lib/auth/client.ts`.
-- Discord is the configured social provider.
-- The catch-all BetterAuth route lives in `src/app/api/auth/[...betterauth]/route.ts`.
-- Supabase is still used for Realtime (coop broadcast) but NOT for auth.
-- Authenticated endpoints currently include:
-  - `GET /api/game/state`
-  - `PUT /api/game/state`
-  - `POST /api/game/complete`
-  - `GET /api/profile/stats`
-
-## Database and Prisma
-
-- Prisma schema is in `prisma/schema.prisma`.
-- The generated client output is `generated/prisma/`.
-- Always use the Prisma singleton from `src/lib/prisma.ts` for database access.
-- The `User` model is managed by BetterAuth with related Session, Account, and Verification models.
-- Current application models include:
-  - `User` (managed by BetterAuth)
-  - `Session` (BetterAuth)
-  - `Account` (BetterAuth)
-  - `Verification` (BetterAuth)
-  - `DailyWikiPage`
-  - `GameResult`
-  - `GameState`
-
-## Testing and Quality
-
-- Use Biome for linting and formatting.
-- Use Bun for unit tests.
-- Existing tests live in `src/test/`, currently including game and normalization coverage.
-- Recommended verification after non-trivial changes:
-  1. `bun run lint`
-  2. `bun run test`
-  3. `bun run build` for changes affecting routing, env handling, or production bundling
-
-## Application Flow
-
-### Daily Article Lifecycle
-
-1. `src/instrumentation.ts` verifies the database connection on server startup.
-2. The same bootstrap ensures today’s wiki page exists.
-3. `startDailyCron()` keeps the daily article fresh after rollover.
-
-### Game Flow
-
-1. The client loads the current article through `GET /api/game`.
-2. Client hooks populate Jotai atoms for article, guesses, revealed words, hint state, and win state.
-3. Word guesses are sent to `POST /api/game/guess`.
-4. Server logic normalizes input and evaluates exact or fuzzy matches.
-5. Image hints are unlocked through `POST /api/game/hint` and delivered through `GET /api/game/hint/image`.
-6. Authenticated players can sync state with `GET/PUT /api/game/state`.
-7. Verified wins are persisted through `POST /api/game/complete`.
-
-## Environment Variables
-
-| Variable | Required | Description |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `BETTER_AUTH_SECRET` | Yes | BetterAuth secret (min 32 chars) |
-| `BETTER_AUTH_URL` | Yes | BetterAuth base URL |
-| `DISCORD_CLIENT_ID` | Yes for Discord auth | Discord OAuth client ID |
-| `DISCORD_CLIENT_SECRET` | Yes for Discord auth | Discord OAuth client secret |
-| `NEXT_PUBLIC_SUPABASE_URL` | No | Supabase API URL (for Realtime/coop) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Supabase anonymous key (for Realtime/coop) |
-| `GAME_TIMEZONE` | No | Daily game timezone, defaults to `Europe/Paris` |
-
-## Common Commands
+## Commands
 
 ```bash
-bun run dev
-bun run build
-bun run start
+bun run dev:up        # env files, Postgres, migrations
+bun run embeddings    # build apps/api/data/fr-embeddings.bin (~200 MB download)
+bun run dev           # API :3001 + web :3000 (web proxies /api, WS included)
 bun run lint
-bun run format
+bun run typecheck
 bun run test
-bun run test:watch
-bun run test:coverage
-bun run test:e2e
-bun run db:generate
-bun run db:migrate
+bun run build
 ```
 
-## Do and Don't
+New migration: `cd packages/db && bun run migrate:dev --name <name>`.
 
-### Do
+## Environment
 
-- Keep API routes thin and push logic into controllers and services.
-- Preserve the current layering between controllers, services, repositories, and pure game logic.
-- Reuse `withErrorHandler`, `withAuth`, `withRateLimit`, `ok`, and `err` helpers instead of open-coding route boilerplate.
-- Keep edits focused and consistent with the existing TypeScript and Tailwind style.
-- Update tests or docs when behavior changes.
+API: `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET` (required in production), `GAME_TIMEZONE` (default `Europe/Paris`), `EMBEDDINGS_PATH`, `PORT`. Web: `API_INTERNAL_URL`, `SITE_URL`, `PORT`. See the `.env.example` files.
 
-### Don't
+## Deployment
 
-- Do not edit `generated/prisma/`.
-- Do not instantiate Prisma clients ad hoc.
-- Do not bypass service and repository layers for new server-side features unless there is a clear reason.
-- Do not document the old Supabase Auth or JWT cookie auth flow; the project uses BetterAuth.
-- Do not describe legacy Supabase OAuth callback routes; they are no longer the current API surface.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests against Postgres with a Prisma drift check, and builds the images on PRs. `docker.yml` publishes `ghcr.io/wiibleyde/wikiguessr-{api,api-migrate,web}` (`latest` + commit SHA) after a green CI on `main`. Production: one origin behind Caddy, `/api/*` → api:3001, the rest → web:3000 (`docker/compose.prod.example.yml`, `docker/Caddyfile.example`).

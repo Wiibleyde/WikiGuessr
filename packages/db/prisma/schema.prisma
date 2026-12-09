@@ -1,0 +1,170 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  runtime      = "bun"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── BetterAuth ───────────────────────────────────────────────────────────────
+
+model User {
+  id            String       @id
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  gameResults   GameResult[]
+  gameStates    GameState[]
+  coopPlayers   CoopPlayer[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// ─── Daily game ───────────────────────────────────────────────────────────────
+
+model DailyWikiPage {
+  id          Int          @id @default(autoincrement())
+  title       String
+  url         String
+  sections    Json // WikiSection[]
+  images      String[] // filtered image URLs, served obfuscated as hints
+  date        DateTime     @unique @db.Date // one page per game day
+  createdAt   DateTime     @default(now())
+  gameResults GameResult[]
+  gameStates  GameState[]
+}
+
+model GameResult {
+  id              Int           @id @default(autoincrement())
+  userId          String
+  dailyWikiPageId Int
+  guessCount      Int
+  hintsUsed       Int           @default(0)
+  won             Boolean
+  createdAt       DateTime      @default(now())
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyWikiPage   DailyWikiPage @relation(fields: [dailyWikiPageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dailyWikiPageId])
+  @@index([dailyWikiPageId, createdAt])
+}
+
+model GameState {
+  id              Int           @id @default(autoincrement())
+  userId          String
+  dailyWikiPageId Int
+  guesses         Json // StoredGuess[]
+  revealed        Json // RevealedMap
+  hints           Json          @default("{}") // HintMap: best semantic hint per hidden slot
+  revealedImages  Json          @default("[]") // string[]
+  won             Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyWikiPage   DailyWikiPage @relation(fields: [dailyWikiPageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dailyWikiPageId])
+}
+
+// ─── Co-op ────────────────────────────────────────────────────────────────────
+
+model CoopLobby {
+  id           Int          @id @default(autoincrement())
+  code         String       @unique
+  status       String       @default("waiting") // waiting | playing | finished | abandoned
+  maxPlayers   Int          @default(4)
+  wikiTitle    String?
+  wikiSections Json? // WikiSection[]
+  wikiImages   String[]
+  wikiUrl      String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  players      CoopPlayer[]
+  guesses      CoopGuess[]
+
+  @@index([updatedAt])
+}
+
+model CoopPlayer {
+  id          Int         @id @default(autoincrement())
+  lobbyId     Int
+  userId      String?
+  displayName String
+  token       String      @unique
+  isLeader    Boolean     @default(false)
+  joinedAt    DateTime    @default(now())
+  lobby       CoopLobby   @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guesses     CoopGuess[]
+
+  @@index([lobbyId])
+}
+
+model CoopGuess {
+  id          Int        @id @default(autoincrement())
+  lobbyId     Int
+  playerId    Int
+  word        String
+  found       Boolean
+  match       String? // exact | inflection | typo
+  occurrences Int        @default(0)
+  temperature Float? // 0..100 semantic closeness, null when the word has no vector
+  positions   Json       @default("[]") // WordPosition[]
+  nearby      Json       @default("[]") // NearbyGroup[]
+  createdAt   DateTime   @default(now())
+  lobby       CoopLobby  @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  player      CoopPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([lobbyId, word])
+}
