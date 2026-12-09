@@ -1,0 +1,81 @@
+# Production-shaped stack. Copy next to a .env holding the variables below, then:
+#   docker compose -f compose.prod.yml up -d
+# Caddy (or any reverse proxy) must route /api/* (WebSocket included) to `api:3001` and the rest
+# to `web:3000` on the same origin: see Caddyfile.example.
+name: wikiguessr
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    <<: *logging
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wikiguessr
+      POSTGRES_USER: wikiguessr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      # Postgres 18 keeps PGDATA under /var/lib/postgresql/18/docker.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wikiguessr -d wikiguessr"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # One-shot: `prisma migrate deploy`, then exits. The api waits for it.
+  migrate:
+    <<: *logging
+    image: ghcr.io/wiibleyde/wikiguessr-api-migrate:${WIKIGUESSR_TAG:-latest}
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://wikiguessr:${POSTGRES_PASSWORD}@db:5432/wikiguessr
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *logging
+    image: ghcr.io/wiibleyde/wikiguessr-api:${WIKIGUESSR_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://wikiguessr:${POSTGRES_PASSWORD}@db:5432/wikiguessr
+      # The public https origin. Discord's redirect URI is BETTER_AUTH_URL/api/auth/callback/discord.
+      APP_URL: ${APP_URL:?set APP_URL, e.g. https://wikiguessr.example.com}
+      BETTER_AUTH_URL: ${APP_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET (32+ chars)}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set DISCORD_CLIENT_ID}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?set DISCORD_CLIENT_SECRET}
+      GAME_TIMEZONE: ${GAME_TIMEZONE:-Europe/Paris}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3001:3001"
+
+  web:
+    <<: *logging
+    image: ghcr.io/wiibleyde/wikiguessr-web:${WIKIGUESSR_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      # Server-side rendering only; the browser always calls the relative /api.
+      API_INTERNAL_URL: http://api:3001
+      # Absolute URLs of sitemap.xml and robots.txt.
+      SITE_URL: ${APP_URL}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  db-data:

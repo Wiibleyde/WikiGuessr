@@ -1,0 +1,26 @@
+{
+    "name": "@wikiguessr/db",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./*": "./src/*.ts"
+    },
+    "scripts": {
+        "postinstall": "bun --bun prisma generate",
+        "generate": "bun --bun prisma generate",
+        "migrate:dev": "bun --env-file=.env --bun prisma migrate dev",
+        "migrate:deploy": "bun --env-file=.env --bun prisma migrate deploy",
+        "migrate:reset": "bun --env-file=.env --bun prisma migrate reset --force",
+        "studio": "bun --env-file=.env --bun prisma studio",
+        "typecheck": "tsc --noEmit -p tsconfig.json"
+    },
+    "dependencies": {
+        "@prisma/adapter-pg": "7.10.1",
+        "@prisma/client": "7.10.1"
+    },
+    "devDependencies": {
+        "@types/bun": "1.4.4",
+        "prisma": "7.10.1"
+    }
+}

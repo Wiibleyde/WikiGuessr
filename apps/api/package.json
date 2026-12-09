@@ -1,0 +1,32 @@
+{
+    "name": "@wikiguessr/api",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./app": "./src/app.ts"
+    },
+    "imports": {
+        "#api/*": "./src/*.ts"
+    },
+    "scripts": {
+        "dev": "bun --watch --env-file=.env src/index.ts",
+        "start": "bun src/index.ts",
+        "embeddings": "bun scripts/build-embeddings.ts",
+        "typecheck": "tsc --noEmit -p tsconfig.json",
+        "test": "bun test"
+    },
+    "dependencies": {
+        "@wikiguessr/db": "workspace:*",
+        "@wikiguessr/shared": "workspace:*",
+        "better-auth": "1.7.23",
+        "croner": "11.1.0",
+        "elysia": "1.4.32",
+        "sharp": "0.35.6",
+        "zod": "4.6.7"
+    },
+    "devDependencies": {
+        "@elysiajs/eden": "1.4.9",
+        "@types/bun": "1.4.4"
+    }
+}
