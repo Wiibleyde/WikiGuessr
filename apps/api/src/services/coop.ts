@@ -53,9 +53,8 @@ function isUniqueViolation(error: unknown): boolean {
 export function generateLobbyCode(): string {
     const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
     let code = "";
-    // 256 is a multiple of the 32-letter alphabet: no modulo bias.
-    for (const byte of bytes)
-        code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
+    // The alphabet has exactly 32 letters: the low 5 bits of a random byte pick one uniformly.
+    for (const byte of bytes) code += CODE_ALPHABET.charAt(byte & 31);
     return code;
 }
 

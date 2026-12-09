@@ -15,7 +15,8 @@ export const THEME_COLORS = { light: "#ffffff", dark: "#1e293b" } as const;
 
 // Runs before first paint. An explicit cookie choice is already on <html> from SSR; "system"
 // (and the v1 localStorage choice, migrated to the cookie here) only the browser can resolve.
-export const THEME_SCRIPT = `(function(){try{var d=document.documentElement,p=d.dataset.theme;if(p!=="light"&&p!=="dark"){var s=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(s==="light"||s==="dark"){p=s;document.cookie=${JSON.stringify(`${THEME_COOKIE}=`)}+s+"; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax";d.dataset.theme=s}}var dark=p==="dark"||(p!=="light"&&matchMedia(${JSON.stringify(DARK_QUERY)}).matches);d.classList.toggle("dark",dark);d.style.colorScheme=dark?"dark":"light"}catch(e){}})()`;
+// The interpolated values are module constants made of [a-z0-9-:() ]: no quoting needed.
+export const THEME_SCRIPT = `(function(){try{var d=document.documentElement,p=d.dataset.theme;if(p!=="light"&&p!=="dark"){var s=localStorage.getItem("${THEME_STORAGE_KEY}");if(s==="light"||s==="dark"){p=s;document.cookie="${THEME_COOKIE}="+s+"; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax";d.dataset.theme=s}}var dark=p==="dark"||(p!=="light"&&matchMedia("${DARK_QUERY}").matches);d.classList.toggle("dark",dark);d.style.colorScheme=dark?"dark":"light"}catch(e){}})()`;
 
 function parse(value: unknown): ThemePreference {
     return value === "light" || value === "dark" ? value : "system";
