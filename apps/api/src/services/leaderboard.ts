@@ -8,6 +8,7 @@ import type {
     PaginatedLeaderboardCategoryData,
 } from "@wikiguessr/shared/leaderboard";
 import { getDailyGame } from "#api/services/daily-game";
+import { dateToDayKey, gameDayKey } from "#api/services/game-day";
 
 const LEADERBOARD_LIMIT = 20;
 export const TODAY_LEADERBOARD_SIZE = 10;
@@ -150,6 +151,8 @@ async function computeWinStreak(): Promise<Unranked[]> {
     return entries.sort((a, b) => b.value - a.value);
 }
 
+export const TODAY_ARTICLE_LABEL = "Article du jour";
+
 async function computeBestGuess(): Promise<Unranked[]> {
     const results = await getPrisma().gameResult.findMany({
         where: { won: true },
@@ -162,12 +165,17 @@ async function computeBestGuess(): Promise<Unranked[]> {
         },
         orderBy: [{ dailyWikiPage: { date: "asc" } }, { id: "asc" }],
     });
+    const today = gameDayKey();
     const best = new Map<string, Unranked>();
     for (const r of results) {
         const score = r.guessCount + r.hintsUsed * HINT_PENALTY;
         const existing = best.get(r.userId);
         if (existing && existing.value <= score) continue;
-        const day = `${r.dailyWikiPage.title} (${longDate.format(r.dailyWikiPage.date)})`;
+        // Today's title would hand the answer to everyone still playing.
+        const day =
+            dateToDayKey(r.dailyWikiPage.date) === today
+                ? TODAY_ARTICLE_LABEL
+                : `${r.dailyWikiPage.title} (${longDate.format(r.dailyWikiPage.date)})`;
         best.set(r.userId, {
             userId: r.userId,
             name: r.user.name,

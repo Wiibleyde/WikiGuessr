@@ -81,10 +81,13 @@ describe("wiki parser", () => {
                 "https://upload.wikimedia.org/a/Flag_of_France.jpg",
                 "https://upload.wikimedia.org/a/Carte.svg",
                 "https://upload.wikimedia.org/a/Discours.ogg",
+                "https://upload.wikimedia.org/b/b9/Scott_Garrett_official_congressional_photo.jpg?utm_source=fr.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+                "https://upload.wikimedia.org/7/73/Blue_pencil.svg?utm_source=fr.wikipedia.org",
             ]),
         ).toEqual([
             "https://upload.wikimedia.org/a/Tour_Eiffel.jpg",
             "https://upload.wikimedia.org/a/Paris.PNG",
+            "https://upload.wikimedia.org/b/b9/Scott_Garrett_official_congressional_photo.jpg?utm_source=fr.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
         ]);
     });
 
