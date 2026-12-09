@@ -87,6 +87,8 @@ export interface StoredGuess {
     match: MatchKind | null;
     occurrences: number;
     temperature: number | null;
+    /** posKeys of the slots this guess revealed (absent in caches written before v2.1). */
+    slots?: string[];
     player?: Player;
 }
 

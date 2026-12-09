@@ -12,18 +12,19 @@ datasource db {
 // ─── BetterAuth ───────────────────────────────────────────────────────────────
 
 model User {
-  id            String       @id
-  name          String
-  email         String       @unique
-  emailVerified Boolean      @default(false)
-  image         String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  gameResults   GameResult[]
-  gameStates    GameState[]
-  coopPlayers   CoopPlayer[]
+  id                String             @id
+  name              String
+  email             String             @unique
+  emailVerified     Boolean            @default(false)
+  image             String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  sessions          Session[]
+  accounts          Account[]
+  gameResults       GameResult[]
+  gameStates        GameState[]
+  coopPlayers       CoopPlayer[]
+  pushSubscriptions PushSubscription[]
 }
 
 model Session {
@@ -167,4 +168,20 @@ model CoopGuess {
   player      CoopPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@unique([lobbyId, word])
+}
+
+// ─── Daily reminder ───────────────────────────────────────────────────────────
+
+model PushSubscription {
+  id         Int       @id @default(autoincrement())
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userId     String?
+  playedDay  String? // YYYY-MM-DD: game day this device reported a win, no reminder that day
+  createdAt  DateTime  @default(now())
+  lastSentAt DateTime?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

@@ -46,6 +46,7 @@ const gameCacheSchema = z.object({
                 match: z.enum(["exact", "inflection", "typo"]).nullable(),
                 occurrences: z.number().int().min(0),
                 temperature: z.number().min(0).max(100).nullable(),
+                slots: z.array(z.string().max(32)).max(5000).optional(),
                 player: z
                     .object({ id: z.number().int(), displayName: z.string() })
                     .optional(),

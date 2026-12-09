@@ -23,6 +23,10 @@ import type {
     PaginatedLeaderboardCategoryData,
 } from "@wikiguessr/shared/leaderboard";
 import type { ProfileStats } from "@wikiguessr/shared/profile";
+import type {
+    PushConfigResponse,
+    PushSubscribeRequest,
+} from "@wikiguessr/shared/push";
 import { apiFetch } from "./client";
 
 function query(params: Record<string, string | number | undefined>): string {
@@ -150,4 +154,26 @@ export const postCoopAction = (
     apiFetch<{ success: true }>(`/coop/${encodeURIComponent(code)}/${action}`, {
         method: "POST",
         body: { playerToken },
+    });
+
+// ─── Daily reminder (Web Push) ────────────────────────────────────────────────
+
+export const fetchPushConfig = (): Promise<PushConfigResponse> =>
+    apiFetch<PushConfigResponse>("/push/config");
+
+export const postPushSubscribe = (
+    subscription: PushSubscribeRequest,
+): Promise<{ success: true }> =>
+    apiFetch<{ success: true }>("/push/subscribe", {
+        method: "POST",
+        body: subscription,
+    });
+
+export const postPushEndpoint = (
+    action: "unsubscribe" | "played",
+    endpoint: string,
+): Promise<{ success: true }> =>
+    apiFetch<{ success: true }>(`/push/${action}`, {
+        method: "POST",
+        body: { endpoint },
     });

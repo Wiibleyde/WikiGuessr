@@ -68,25 +68,38 @@ function Temperature({ value }: { value: number | null }): ReactNode {
     );
 }
 
+function highlightLabel(guess: StoredGuess, slotCount: number): string {
+    const where = `${slotCount} endroit${slotCount > 1 ? "s" : ""}`;
+    return guess.found
+        ? `Surligner « ${guess.word} » dans l'article (${where})`
+        : `Surligner les mots proches de « ${guess.word} » (${where})`;
+}
+
 function GuessRow({
     guess,
     latest,
+    slotCount,
+    selected,
+    onSelect,
 }: {
     guess: StoredGuess;
     latest: boolean;
+    slotCount: number;
+    selected: boolean;
+    onSelect: (word: string) => void;
 }): ReactNode {
     const tag =
         guess.found && guess.match && guess.match !== "exact"
             ? MATCH_TAGS[guess.match]
             : null;
-    return (
-        <li
-            className={cn(
-                "flex min-h-9 items-center justify-between gap-2 px-3 py-1.5 text-sm",
-                guess.found ? "bg-success-light/50" : "bg-surface",
-                latest && "shadow-[inset_3px_0_0_var(--color-primary)]",
-            )}
-        >
+    const rowClass = cn(
+        "flex min-h-9 w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm",
+        guess.found ? "bg-success-light/50" : "bg-surface",
+        latest && "shadow-[inset_3px_0_0_var(--color-primary)]",
+        selected && "bg-primary-light ring-2 ring-primary ring-inset",
+    );
+    const content = (
+        <>
             <span className="flex min-w-0 items-center gap-1.5">
                 {guess.player && (
                     <span className="max-w-24 shrink-0 truncate text-muted text-xs">
@@ -120,6 +133,29 @@ function GuessRow({
             ) : (
                 <Temperature value={guess.temperature} />
             )}
+        </>
+    );
+    if (slotCount === 0) {
+        return (
+            <li>
+                <div className={rowClass}>{content}</div>
+            </li>
+        );
+    }
+    return (
+        <li>
+            <button
+                type="button"
+                aria-pressed={selected}
+                title={highlightLabel(guess, slotCount)}
+                onClick={() => onSelect(guess.word)}
+                className={cn(
+                    rowClass,
+                    "cursor-pointer transition-colors hover:bg-primary-light/40 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
+                )}
+            >
+                {content}
+            </button>
         </li>
     );
 }
@@ -128,12 +164,19 @@ interface GuessListProps {
     /** Newest first. */
     guesses: StoredGuess[];
     latestWords: ReadonlySet<string>;
+    /** Article slots each guess points at, by word. */
+    slotsByWord: ReadonlyMap<string, readonly string[]>;
+    selectedWord: string | null;
+    onSelect: (word: string) => void;
     className?: string;
 }
 
 export function GuessList({
     guesses,
     latestWords,
+    slotsByWord,
+    selectedWord,
+    onSelect,
     className,
 }: GuessListProps): ReactNode {
     const [sort, setSort] = useState<GuessSort>("recent");
@@ -150,9 +193,14 @@ export function GuessList({
     return (
         <aside
             aria-label="Essais"
-            className={cn("w-full shrink-0 lg:w-80", className)}
+            // Sticky on the aside itself: it is the flex item, so it can travel the whole height
+            // of the row; the inner card would be pinned inside an aside exactly its own size.
+            className={cn(
+                "w-full shrink-0 lg:sticky lg:top-[calc(var(--navbar-h)+var(--game-header-h,0px)+1rem)] lg:w-80",
+                className,
+            )}
         >
-            <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm lg:sticky lg:top-[calc(var(--navbar-h)+var(--game-header-h,0px)+1rem)]">
+            <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
                 <div className="flex items-center justify-between gap-2 border-border border-b bg-page px-3 py-2">
                     <h2 className="font-semibold text-sm text-text-secondary">
                         Essais ({guesses.length})
@@ -198,9 +246,19 @@ export function GuessList({
                                 key={guess.word}
                                 guess={guess}
                                 latest={latestWords.has(guess.word)}
+                                slotCount={
+                                    slotsByWord.get(guess.word)?.length ?? 0
+                                }
+                                selected={selectedWord === guess.word}
+                                onSelect={onSelect}
                             />
                         ))}
                     </ol>
+                )}
+                {guesses.length > 0 && (
+                    <p className="border-border border-t bg-page px-3 py-1.5 text-[0.7rem] text-muted">
+                        Cliquez sur un essai pour le repérer dans l'article.
+                    </p>
                 )}
             </div>
         </aside>
