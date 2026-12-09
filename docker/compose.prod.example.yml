@@ -55,6 +55,11 @@ services:
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set DISCORD_CLIENT_ID}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?set DISCORD_CLIENT_SECRET}
       GAME_TIMEZONE: ${GAME_TIMEZONE:-Europe/Paris}
+      # Daily Web Push reminder; both empty turns it off. `bunx web-push generate-vapid-keys`,
+      # once: a new pair invalidates every subscription.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      REMINDER_TIME: ${REMINDER_TIME:-09:00}
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -19,6 +19,16 @@ const envSchema = z
         DISCORD_CLIENT_SECRET: optional,
         GAME_TIMEZONE: z.string().default("Europe/Paris"),
         EMBEDDINGS_PATH: z.string().default("data/fr-embeddings.bin"),
+        VAPID_PUBLIC_KEY: optional,
+        VAPID_PRIVATE_KEY: optional,
+        VAPID_SUBJECT: z
+            .string()
+            .regex(/^(mailto:|https:\/\/)/, "mailto: or https:// URL expected")
+            .default("mailto:nathan@bonnell.fr"),
+        REMINDER_TIME: z
+            .string()
+            .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "HH:MM expected")
+            .default("09:00"),
     })
     .superRefine((env, ctx) => {
         const hasId = env.DISCORD_CLIENT_ID !== undefined;
@@ -35,6 +45,16 @@ const envSchema = z
                 code: "custom",
                 path: ["DISCORD_CLIENT_ID"],
                 message: "Discord sign-in is required in production",
+            });
+        }
+        const hasPublic = env.VAPID_PUBLIC_KEY !== undefined;
+        const hasPrivate = env.VAPID_PRIVATE_KEY !== undefined;
+        if (hasPublic !== hasPrivate) {
+            ctx.addIssue({
+                code: "custom",
+                path: [hasPublic ? "VAPID_PRIVATE_KEY" : "VAPID_PUBLIC_KEY"],
+                message:
+                    "set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY, or neither",
             });
         }
     });

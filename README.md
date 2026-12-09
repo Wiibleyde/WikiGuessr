@@ -15,6 +15,7 @@ Un jeu de devinettes quotidien basé sur Wikipédia. Chaque jour, un article de 
 - **Proximité sémantique** façon Pédantix : un mot absent de l'article reçoit une température (0–99°), et les mots cachés dont le sens est proche affichent votre proposition en gris à leur place (`reine` s'affiche sur « roi »).
 - **Mots inconnus** : un mot qui n'est ni dans l'article ni dans le dictionnaire n'est pas compté.
 - **Indices images** floutés après 20 essais (+20 essais de pénalité chacun), mode **coop** en temps réel jusqu'à 4 joueurs, **historique**, **classements** et **profil** (connexion Discord).
+- **Rappel quotidien** (notification Web Push à 9 h, sauf si l'article du jour est déjà trouvé) via la cloche de la barre de navigation ; sur iPhone/iPad, après ajout du site à l'écran d'accueil.
 
 ## Architecture
 
@@ -82,6 +83,9 @@ API (`apps/api/.env.example`) :
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | en prod | Connexion Discord |
 | `GAME_TIMEZONE` | non | Fuseau du jour de jeu, `Europe/Paris` par défaut |
 | `EMBEDDINGS_PATH` | non | Fichier de vecteurs, `data/fr-embeddings.bin` par défaut |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | non | Rappel quotidien Web Push (les deux ou aucune ; sans elles la cloche est masquée). Générer une paire par environnement avec `bunx web-push generate-vapid-keys` et la conserver : la changer invalide tous les abonnements |
+| `VAPID_SUBJECT` | non | Contact transmis aux services de push, `mailto:nathan@bonnell.fr` par défaut |
+| `REMINDER_TIME` | non | Heure du rappel (`HH:MM`, dans `GAME_TIMEZONE`), `09:00` par défaut |
 | `PORT` | non | `3001` par défaut |
 
 Web (`apps/web/.env.example`) : `API_INTERNAL_URL` (adresse de l'API pour le rendu serveur et le proxy de dev), `SITE_URL` (URL absolues du sitemap), `PORT`.

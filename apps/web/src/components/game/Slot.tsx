@@ -4,11 +4,18 @@ import { cn } from "@/lib/cn";
 import { hintIntensity } from "@/lib/game/temperature";
 
 interface SlotProps {
+    /** posKey, used to scroll to the slot when its guess is selected. */
+    slotKey: string;
     length: number;
     text: string | undefined;
     hint: SemanticHint | undefined;
     isLastFound: boolean;
+    /** Points at the guess the player clicked in the list. */
+    isSelected: boolean;
 }
+
+const SELECTED_RING =
+    "ring-2 ring-primary ring-offset-1 ring-offset-surface scroll-my-40";
 
 /**
  * One article word: revealed text, or a masked box sized to the word that shows the closest
@@ -16,17 +23,27 @@ interface SlotProps {
  * a longer hint never overflows onto its neighbours.
  */
 export function Slot({
+    slotKey,
     length,
     text,
     hint,
     isLastFound,
+    isSelected,
 }: SlotProps): ReactNode {
     if (text !== undefined) {
         return (
             <span
+                data-slot={slotKey}
                 className={cn(
-                    "inline-block rounded bg-success-light px-0.5 text-success-text leading-snug",
+                    "inline-block rounded px-0.5 leading-snug",
+                    isSelected
+                        ? cn(
+                              "bg-primary-light text-primary-text",
+                              SELECTED_RING,
+                          )
+                        : "bg-success-light text-success-text",
                     isLastFound &&
+                        !isSelected &&
                         "animate-reveal ring-2 ring-warning ring-offset-1 ring-offset-surface",
                 )}
             >
@@ -38,9 +55,15 @@ export function Slot({
     const width = Math.max(length, hint ? hint.word.length : 0);
     const intensity = hint ? hintIntensity(hint.score) : 0;
     return (
-        <span className="mx-px inline-flex flex-col items-center align-middle">
+        <span
+            data-slot={slotKey}
+            className="mx-px inline-flex flex-col items-center align-middle"
+        >
             <span
-                className="flex h-[1.15em] items-center justify-center rounded bg-subtle"
+                className={cn(
+                    "flex h-[1.15em] items-center justify-center rounded bg-subtle",
+                    isSelected && cn("bg-primary-light", SELECTED_RING),
+                )}
                 style={{ minWidth: `${width}ch` }}
                 title={
                     hint

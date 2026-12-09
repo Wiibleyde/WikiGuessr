@@ -6,6 +6,7 @@ import { authRoutes } from "#api/routes/auth";
 import { coopRoutes } from "#api/routes/coop";
 import { gameRoutes } from "#api/routes/game";
 import { healthRoutes } from "#api/routes/health";
+import { pushRoutes } from "#api/routes/push";
 import {
     historicRoutes,
     leaderboardRoutes,
@@ -22,6 +23,7 @@ const apiRoutes = new Elysia({ prefix: "/api" })
     .use(leaderboardRoutes)
     .use(profileRoutes)
     .use(coopRoutes)
+    .use(pushRoutes)
     .use(coopSocketRoutes);
 
 export const app = new Elysia()

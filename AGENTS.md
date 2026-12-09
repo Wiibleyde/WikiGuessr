@@ -29,7 +29,7 @@ apps/
 │   │   ├── auth/             # Better Auth instance + `auth`/`optionalAuth` macros
 │   │   ├── http/             # error envelope, origin guard, logger, token-bucket rate limit
 │   │   ├── routes/           # thin HTTP layer: validation + service calls
-│   │   ├── services/         # use cases with Prisma access (game, coop, leaderboard, historic, profile, wiki fetch, hint images, scheduler)
+│   │   ├── services/         # use cases with Prisma access (game, coop, leaderboard, historic, profile, wiki fetch, hint images, Web Push reminder, scheduler)
 │   │   ├── realtime/         # co-op WebSocket route + publish hub
 │   │   └── game/             # guess engine: article tokenizing, stemmer, typo distance, embeddings, stopwords
 │   ├── scripts/              # build-embeddings.ts (vectors file), tune-engine.ts (dev tool)
@@ -81,7 +81,7 @@ New migration: `cd packages/db && bun run migrate:dev --name <name>`.
 
 ## Environment
 
-API: `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET` (required in production), `GAME_TIMEZONE` (default `Europe/Paris`), `EMBEDDINGS_PATH`, `PORT`. Web: `API_INTERNAL_URL`, `SITE_URL`, `PORT`. See the `.env.example` files.
+API: `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET` (required in production), `GAME_TIMEZONE` (default `Europe/Paris`), `EMBEDDINGS_PATH`, `PORT`, and for the daily Web Push reminder `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (optional, both or neither; generate with `bunx web-push generate-vapid-keys`), `VAPID_SUBJECT`, `REMINDER_TIME` (`HH:MM` in `GAME_TIMEZONE`, default `09:00`). Web: `API_INTERNAL_URL`, `SITE_URL`, `PORT`. See the `.env.example` files.
 
 ## Deployment
 

@@ -1,0 +1,25 @@
+{
+    "name": "WikiGuessr",
+    "short_name": "WikiGuessr",
+    "description": "Devinez l'article Wikipédia du jour, mot après mot.",
+    "lang": "fr",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "theme_color": "#ffffff",
+    "background_color": "#f8fafc",
+    "icons": [
+        {
+            "src": "/logo-wikiguessr.png",
+            "sizes": "500x500",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/logo-wikiguessr.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}

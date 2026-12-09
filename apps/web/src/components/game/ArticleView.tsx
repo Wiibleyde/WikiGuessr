@@ -16,6 +16,7 @@ interface TokenListProps {
     revealed: RevealedMap;
     hints: HintMap;
     lastFoundKeys: ReadonlySet<string>;
+    selectedKeys: ReadonlySet<string>;
 }
 
 function TokenList({
@@ -25,6 +26,7 @@ function TokenList({
     revealed,
     hints,
     lastFoundKeys,
+    selectedKeys,
 }: TokenListProps): ReactNode {
     return tokens.map((token) => {
         if (token.type === "punct") {
@@ -39,10 +41,12 @@ function TokenList({
         return (
             <Slot
                 key={token.id}
+                slotKey={key}
                 length={token.length}
                 text={revealed[key]}
                 hint={hints[key]}
                 isLastFound={lastFoundKeys.has(key)}
+                isSelected={selectedKeys.has(key)}
             />
         );
     });
@@ -53,6 +57,7 @@ interface ArticleViewProps {
     revealed: RevealedMap;
     hints: HintMap;
     lastFoundKeys: ReadonlySet<string>;
+    selectedKeys: ReadonlySet<string>;
 }
 
 const CARD = "rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5";
@@ -63,8 +68,9 @@ export const ArticleView = memo(function ArticleView({
     revealed,
     hints,
     lastFoundKeys,
+    selectedKeys,
 }: ArticleViewProps): ReactNode {
-    const shared = { revealed, hints, lastFoundKeys };
+    const shared = { revealed, hints, lastFoundKeys, selectedKeys };
     return (
         <article
             aria-label="Article à deviner"

@@ -31,6 +31,7 @@ import {
 } from "@/lib/game/cache";
 import { type GameNotice, skippedWordsNotice } from "@/lib/game/notice";
 import { splitGuessInput } from "@/lib/game/words";
+import { reportPlayedToday } from "@/lib/push";
 import {
     gameQueryKey,
     gameQueryOptions,
@@ -229,6 +230,14 @@ export function useDailyGame(): DailyGame {
             });
     }, [won, article, setCache]);
 
+    // Today's reminder is pointless once the article is found on this device.
+    const playedReported = useRef<string | null>(null);
+    useEffect(() => {
+        if (!won || !article || playedReported.current === article.date) return;
+        playedReported.current = article.date;
+        void reportPlayedToday();
+    }, [won, article]);
+
     useEffect(() => {
         if (!won || !article || imagesRequested.current === article.date)
             return;
@@ -336,6 +345,9 @@ export function useDailyGame(): DailyGame {
                             match: result.match,
                             occurrences: result.occurrences,
                             temperature: result.temperature,
+                            slots: result.positions.map((pos) =>
+                                posKey(pos.section, pos.part, pos.wordIndex),
+                            ),
                         };
                         setCache((prev) => {
                             const revealed = applyPositions(

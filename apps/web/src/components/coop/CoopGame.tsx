@@ -1,7 +1,7 @@
-import type { MaskedArticle } from "@wikiguessr/shared/game";
-import { computeRevealPercentage } from "@wikiguessr/shared/positions";
+import type { MaskedArticle, StoredGuess } from "@wikiguessr/shared/game";
+import { computeRevealPercentage, posKey } from "@wikiguessr/shared/positions";
 import { LogOut, RotateCcw, WifiOff } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { GameHeader } from "@/components/game/GameHeader";
 import { GameLayout } from "@/components/game/GameLayout";
 import { Button } from "@/components/ui/Button";
@@ -32,6 +32,16 @@ export function CoopGame({
     const won = status === "finished";
     const abandoned = status === "abandoned";
     const over = won || abandoned;
+    const guesses = useMemo(
+        (): StoredGuess[] =>
+            state.guesses.map((guess) => ({
+                ...guess,
+                slots: guess.positions.map((pos) =>
+                    posKey(pos.section, pos.part, pos.wordIndex),
+                ),
+            })),
+        [state.guesses],
+    );
 
     return (
         <>
@@ -126,7 +136,7 @@ export function CoopGame({
                 revealed={lobby.revealed}
                 hints={lobby.hints}
                 lastFoundKeys={lobby.lastFoundKeys}
-                guesses={state.guesses}
+                guesses={guesses}
                 latestWords={lobby.latestWords}
                 won={won}
                 over={over}

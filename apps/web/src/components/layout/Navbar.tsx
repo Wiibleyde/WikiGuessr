@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/cn";
 import { useSessionUser } from "@/lib/session";
 import { useLogin } from "./LoginContext";
+import { ReminderToggle } from "./ReminderToggle";
 import { UserMenu } from "./UserMenu";
 
 const NAV_LINKS = [
@@ -70,6 +71,7 @@ export function Navbar(): ReactNode {
                         })}
                     </nav>
                     <div className="flex items-center gap-2 border-border border-l pl-3">
+                        <ReminderToggle />
                         <ThemeToggle />
                         <AuthArea
                             user={user}
@@ -80,6 +82,7 @@ export function Navbar(): ReactNode {
                 </div>
 
                 <div className="flex items-center gap-1 md:hidden">
+                    <ReminderToggle />
                     <ThemeToggle />
                     <button
                         type="button"

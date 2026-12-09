@@ -41,6 +41,10 @@ function toGuess(value: unknown): StoredGuess | null {
             typeof value.occurrences === "number" ? value.occurrences : 0,
         temperature:
             typeof value.temperature === "number" ? value.temperature : null,
+        ...(Array.isArray(value.slots) &&
+        value.slots.every((slot) => typeof slot === "string")
+            ? { slots: value.slots as string[] }
+            : {}),
         ...(isRecord(value.player) &&
         typeof value.player.id === "number" &&
         typeof value.player.displayName === "string"

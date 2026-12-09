@@ -77,6 +77,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
                 type: "image/svg+xml",
             },
             { rel: "apple-touch-icon", href: "/logo-wikiguessr.png" },
+            // Home-screen install: the only way iOS lets a site send push notifications.
+            { rel: "manifest", href: "/manifest.webmanifest" },
             { rel: "author", href: "https://nathan.bonnell.fr" },
             { rel: "author", href: "https://matheolang.fr" },
         ],
