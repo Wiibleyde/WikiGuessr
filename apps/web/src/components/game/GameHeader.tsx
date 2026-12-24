@@ -15,6 +15,9 @@ interface GameHeaderProps {
     coop?: boolean;
     yesterday?: string | null;
     todayRank?: number | null;
+    streak?: number | null;
+    /** Shown under the victory message. */
+    winAction?: ReactNode;
     guessing: boolean;
     notice: GameNotice | null;
     onSubmit: (input: string) => void;
@@ -30,6 +33,8 @@ export function GameHeader({
     coop = false,
     yesterday,
     todayRank,
+    streak,
+    winAction,
     guessing,
     notice,
     onSubmit,
@@ -99,6 +104,12 @@ export function GameHeader({
                             Vous êtes {formatRank(todayRank)} aujourd'hui 🏆
                         </p>
                     )}
+                    {streak != null && streak > 1 && (
+                        <p className="mt-1 text-sm text-success-text/80">
+                            {streak} jours d'affilée
+                        </p>
+                    )}
+                    {winAction}
                 </div>
             ) : (
                 <GameInput

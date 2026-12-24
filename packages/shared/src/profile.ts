@@ -14,5 +14,7 @@ export interface ProfileStats {
     winRate: number;
     averageGuesses: number;
     averageHints: number;
+    /** Consecutive game days won, up to today, or yesterday while today is still open. */
+    currentStreak: number;
     results: GameResultData[];
 }

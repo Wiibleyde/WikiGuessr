@@ -1,9 +1,23 @@
 import { getPrisma } from "@wikiguessr/db/client";
 import type { ProfileStats } from "@wikiguessr/shared/profile";
-import { dateToDayKey } from "#api/services/game-day";
+import { dateToDayKey, gameDayKey, shiftDayKey } from "#api/services/game-day";
 
 function roundTenth(value: number): number {
     return Math.round(value * 10) / 10;
+}
+
+/** Today not being won yet does not break the streak: the player still has until midnight. */
+export function currentStreak(
+    wonDays: ReadonlySet<string>,
+    today: string,
+): number {
+    let day = wonDays.has(today) ? today : shiftDayKey(today, -1);
+    let length = 0;
+    while (wonDays.has(day)) {
+        length++;
+        day = shiftDayKey(day, -1);
+    }
+    return length;
 }
 
 export async function getProfileStats(userId: string): Promise<ProfileStats> {
@@ -16,8 +30,12 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
     let totalWins = 0;
     let guesses = 0;
     let hints = 0;
+    const wonDays = new Set<string>();
     for (const result of results) {
-        if (result.won) totalWins++;
+        if (result.won) {
+            totalWins++;
+            wonDays.add(dateToDayKey(result.dailyWikiPage.date));
+        }
         guesses += result.guessCount;
         hints += result.hintsUsed;
     }
@@ -28,6 +46,7 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
             totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0,
         averageGuesses: totalGames > 0 ? roundTenth(guesses / totalGames) : 0,
         averageHints: totalGames > 0 ? roundTenth(hints / totalGames) : 0,
+        currentStreak: currentStreak(wonDays, gameDayKey()),
         results: results.map((result) => ({
             id: result.id,
             guessCount: result.guessCount,
