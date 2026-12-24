@@ -1,14 +1,25 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { Loader } from "@/components/ui/Loader";
 import { useDailyGame } from "@/hooks/useDailyGame";
+import { profileStatsQueryOptions } from "@/lib/queries";
+import { useSessionUser } from "@/lib/session";
 import { DailyLeaderboard } from "./DailyLeaderboard";
 import { GameHeader } from "./GameHeader";
 import { GameLayout } from "./GameLayout";
 import { ImageHints } from "./ImageHints";
+import { ShareResult } from "./ShareResult";
 
 export function SingleMode(): ReactNode {
     const game = useDailyGame();
+    const { user } = useSessionUser();
+    const resultSaved = game.won && game.cache.saved === true && user !== null;
+    const { data: stats } = useQuery({
+        ...profileStatsQueryOptions(user?.id ?? ""),
+        enabled: resultSaved,
+    });
+    const streak = resultSaved ? (stats?.currentStreak ?? null) : null;
 
     if (game.loadError) {
         return (
@@ -37,6 +48,15 @@ export function SingleMode(): ReactNode {
                     won={game.won}
                     yesterday={game.yesterday}
                     todayRank={game.todayRank}
+                    streak={streak}
+                    winAction={
+                        <ShareResult
+                            date={article.date}
+                            guesses={cache.guesses}
+                            hintsUsed={hintsUsed}
+                            streak={streak}
+                        />
+                    }
                     guessing={game.guessing}
                     notice={game.notice}
                     onSubmit={game.submit}

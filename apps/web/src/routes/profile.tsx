@@ -88,6 +88,10 @@ function ProfileStatsView({
         { label: "Parties", value: stats.totalGames },
         { label: "Victoires", value: stats.totalWins },
         { label: "Taux de victoire", value: `${stats.winRate} %` },
+        {
+            label: "Série en cours",
+            value: plural(stats.currentStreak, "jour", "jours"),
+        },
         { label: "Moy. essais", value: stats.averageGuesses },
         { label: "Moy. indices", value: stats.averageHints },
     ];
@@ -98,11 +102,11 @@ function ProfileStatsView({
             title={name}
             subtitle="Vos statistiques et votre historique de parties"
         >
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:gap-4">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                 {cards.map((card) => (
                     <div
                         key={card.label}
-                        className="flex flex-col-reverse rounded-xl border border-border bg-surface p-4 text-center shadow-sm last:col-span-2 sm:last:col-span-1"
+                        className="flex flex-col-reverse rounded-xl border border-border bg-surface p-4 text-center shadow-sm"
                     >
                         <dt className="mt-1 text-muted text-xs">
                             {card.label}

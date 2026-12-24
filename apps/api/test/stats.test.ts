@@ -11,6 +11,7 @@ import type {
 } from "@wikiguessr/shared/leaderboard";
 import type { ProfileStats } from "@wikiguessr/shared/profile";
 import { longestStreak } from "#api/services/leaderboard";
+import { currentStreak } from "#api/services/profile";
 import {
     cleanupDailyPages,
     cleanupUsers,
@@ -43,6 +44,18 @@ test("longestStreak finds the longest run of consecutive days", () => {
         to: 6,
     });
     expect(longestStreak([1, 2, 5, 6])).toEqual({ length: 2, from: 1, to: 2 });
+});
+
+test("currentStreak counts back from today, or from yesterday while today is open", () => {
+    const today = "2099-03-01";
+    const streak = (...days: string[]): number =>
+        currentStreak(new Set(days), today);
+    expect(streak()).toBe(0);
+    expect(streak(today)).toBe(1);
+    expect(streak("2099-02-27", "2099-02-28", today)).toBe(3);
+    expect(streak("2099-02-27", "2099-02-28")).toBe(2);
+    expect(streak("2099-02-26", "2099-02-27")).toBe(0);
+    expect(streak("2099-02-27", today)).toBe(1);
 });
 
 describe.skipIf(!connected)("historic, leaderboard and profile", () => {
@@ -238,6 +251,7 @@ describe.skipIf(!connected)("historic, leaderboard and profile", () => {
             winRate: 100,
             averageGuesses: 11,
             averageHints: 0.3,
+            currentStreak: 3,
         });
         expect(body.results.map((r) => r.date).sort()).toEqual(PAST);
         expect(body.results.find((r) => r.date === "2099-04-17")).toMatchObject(
